@@ -1,0 +1,22 @@
+{
+  "name": "ratibul-haddad",
+  "version": "1.0.0",
+  "description": "Aplikasi pembaca kitab Ratibul Haddad offline untuk Android",
+  "private": true,
+  "scripts": {
+    "copy:pdfjs": "node -e \"const fs=require('fs');fs.mkdirSync('www/lib/pdfjs',{recursive:true});fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.min.js','www/lib/pdfjs/pdf.min.js');fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.js','www/lib/pdfjs/pdf.worker.min.js');console.log('PDF.js berhasil disalin ke www/lib/pdfjs/');\"",
+    "apply:overrides": "node -e \"const fs=require('fs');if(fs.existsSync('android/app/src/main')){fs.copyFileSync('android-overrides/app/src/main/AndroidManifest.xml','android/app/src/main/AndroidManifest.xml');fs.mkdirSync('android/app/src/main/res/values',{recursive:true});fs.copyFileSync('android-overrides/app/src/main/res/values/strings.xml','android/app/src/main/res/values/strings.xml');fs.copyFileSync('android-overrides/app/src/main/res/values/styles.xml','android/app/src/main/res/values/styles.xml');console.log('Konfigurasi Android diterapkan.');}\"",
+    "prepare:android": "npm run copy:pdfjs && npx cap add android && npx capacitor-assets generate --android && npm run apply:overrides && npx cap sync android",
+    "sync": "npm run copy:pdfjs && npm run apply:overrides && npx cap sync android",
+    "open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}
