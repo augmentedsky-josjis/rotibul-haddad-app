@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Wirid-wirid As-Sa'idiyyah 2</string>
-    <string name="title_activity_main">Wirid-wirid As-Sa'idiyyah 2</string>
+    <string name="app_name">Wirid-wirid As-Sa\'idiyyah 2</string>
+    <string name="title_activity_main">Wirid-wirid As-Sa\'idiyyah 2</string>
     <string name="package_name">id.pondok.ratibulhaddad</string>
     <string name="custom_url_scheme">id.pondok.ratibulhaddad</string>
 </resources>
