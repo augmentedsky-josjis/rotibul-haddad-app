@@ -1,7 +1,7 @@
 {
   "name": "ratibul-haddad",
-  "version": "1.1.0",
-  "description": "Aplikasi pembaca kitab Ratibul Haddad offline untuk Android",
+  "version": "1.2.0",
+  "description": "Wirid-wirid As-Sa'idiyyah 2 — Rotibul Haddad dan wirid harian offline",
   "private": true,
   "scripts": {
     "copy:pdfjs": "node -e \"const fs=require('fs');fs.mkdirSync('www/lib/pdfjs',{recursive:true});fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.min.js','www/lib/pdfjs/pdf.min.js');fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.js','www/lib/pdfjs/pdf.worker.min.js');console.log('PDF.js berhasil disalin ke www/lib/pdfjs/');\"",
