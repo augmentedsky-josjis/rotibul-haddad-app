@@ -26,7 +26,7 @@
     </div>
   </header>
 
-  <main id="viewer-container" class="viewer-container" role="main" aria-label="Halaman Kitab Ratibul Haddad">
+  <main id="viewer-container" hidden class="viewer-container" role="main" aria-label="Halaman Kitab Ratibul Haddad">
     <div id="loading-state" class="status-box">
       <div class="spinner" aria-hidden="true"></div>
       <p>Membuka kitab Ratibul Haddad...</p>
@@ -45,7 +45,7 @@
     </div>
   </main>
 
-  <nav id="bottom-bar" class="bottom-bar" aria-label="Navigasi Halaman dan Zoom">
+  <nav id="bottom-bar" hidden class="bottom-bar" aria-label="Navigasi Halaman dan Zoom">
     <div class="control-group" aria-label="Navigasi Halaman">
       <button id="btn-prev" class="ctrl-btn" type="button" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
         ‹
@@ -75,7 +75,29 @@
     </div>
   </nav>
 
+  <section id="home-screen" class="screen screen--active" aria-label="Pilih Amalan">
+    <div class="home-hero"><span class="home-ornament">۞</span><h1 class="arabic">اَلْأَوْرَادُ</h1><p>Pilih amalan yang ingin dibaca</p></div>
+    <div class="menu-grid">
+      <button class="menu-card" data-open="rotib"><span class="menu-card__ar arabic">رَاتِبُ الْحَدَّادِ</span><span>Rotibul Haddad</span><small>Ba'da Maghrib</small></button>
+      <button class="menu-card" data-open="fatih"><span class="menu-card__ar arabic">الصَّلَاةُ الْفَاتِحِيَّةُ</span><span>Sholawat Fatih</span><small>111x sehari</small></button>
+      <button class="menu-card" data-open="doa"><span class="menu-card__ar arabic">دُعَاءُ تَيْسِيرِ الْأُمُورِ</span><span>Doa Dipermudah Urusan</span><small>3x setelah sholat fardhu</small></button>
+      <button class="menu-card" data-open="tahajjud"><span class="menu-card__ar arabic">وِرْدُ التَّهَجُّدِ</span><span>Wirid Tahajjud</span><small>Rizki &amp; kecerdasan</small></button>
+    </div>
+    <div class="reminder-card">
+      <div><strong>Pengingat Rotib ba'da Maghrib</strong><small id="reminder-status">Belum diatur</small></div>
+      <label class="switch"><input type="checkbox" id="reminder-enabled"><span></span></label>
+      <input type="time" id="reminder-time" value="18:15" aria-label="Jam pengingat">
+      <button id="reminder-save" class="btn-gold" type="button">Simpan</button>
+    </div>
+  </section>
+
+  <section id="wirid-screen" class="screen" aria-label="Amalan Wirid">
+    <button id="btn-home" class="btn-back" type="button">‹ Menu Amalan</button>
+    <div id="wirid-content"></div>
+  </section>
+
   <script src="./lib/pdfjs/pdf.min.js"></script>
+  <script src="./js/wirid.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
