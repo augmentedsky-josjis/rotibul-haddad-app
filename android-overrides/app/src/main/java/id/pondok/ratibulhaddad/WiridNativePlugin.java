@@ -75,6 +75,13 @@ public class WiridNativePlugin extends Plugin {
         }
     }
 
+    /** Keluar aplikasi (tombol Keluar / back 2x di home). */
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        call.resolve();
+        if (getActivity() != null) getActivity().runOnUiThread(() -> getActivity().finish());
+    }
+
     @PluginMethod
     public void saveBackup(PluginCall call) {
         try {

@@ -462,8 +462,8 @@ function showToast(text) {
   toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2000);
 }
 function exitApp() {
-  const app = window.Capacitor?.Plugins?.App;
-  if (app?.exitApp) app.exitApp();
+  const native = window.Capacitor?.Plugins?.WiridNative;
+  if (native?.exitApp) native.exitApp();
   else showToast('Tutup aplikasi dari tab/recent apps.');
 }
 function handleBack() {
@@ -477,7 +477,7 @@ function handleBack() {
   lastBackAt = now;
   showToast('Tekan sekali lagi untuk keluar');
 }
-window.Capacitor?.Plugins?.App?.addListener?.('backButton', handleBack);
+window.__wiridBack = handleBack;   // dipanggil MainActivity.onBackPressed()
 $('#btn-exit').addEventListener('click', exitApp);
 
 /* ---------- Mulai ---------- */
