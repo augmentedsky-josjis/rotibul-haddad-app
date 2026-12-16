@@ -34,3 +34,9 @@ Proyek Capacitor siap-build yang sudah menanamkan file asli Anda di `www/assets/
 - Statistik mingguan: ketukan counter + amalan selesai 7 hari terakhir.
 - Ukuran huruf Arab bisa diatur, mode gelap/terang.
 - Ekspor/impor data (JSON) untuk cadangan/pindah HP. Data lama (localStorage) tetap kompatibel, package id tidak berubah.
+
+## Fitur v1.4.0
+- Motion graphics: latar bintang delapan berputar, splash bergambar garis, kartu muncul saat digulir, efek ketuk dan selebrasi target.
+- Perbaikan font: CSP kini mengizinkan font tertanam (sebelumnya diblokir sehingga memakai font HP).
+- Perbaikan suara: audio dipulihkan setelah aplikasi ditinggal; volume ketukan dinaikkan.
+- Perbaikan getar: durasi eksplisit; suara/getar "selesai" tidak terulang setelah target tercapai.

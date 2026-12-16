@@ -134,33 +134,60 @@ back.hidden = true;
 $('#rotib-done').addEventListener('click', () => { markDone('rotib'); feedback(true); });
 
 /* ---------- Efek getar & suara ---------- */
-document.addEventListener('pointerdown', () => {
-  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-}, { passive: true });
-let audioCtx = null;
-function beep(freq, dur, delay = 0, gain = 0.12) {
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const t = audioCtx.currentTime + delay;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'sine'; o.frequency.value = freq;
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(t); o.stop(t + dur);
+let audioCtx = null, master = null;
+// Konteks dibuat ulang bila ditutup sistem; resume bila 'suspended'/'interrupted'
+async function audioReady() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try {
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new AC();
+      master = audioCtx.createDynamicsCompressor();
+      master.connect(audioCtx.destination);
+    }
+    if (audioCtx.state !== 'running') await audioCtx.resume();
+  } catch (_) { return false; }
+  return audioCtx.state === 'running';
+}
+document.addEventListener('pointerdown', () => { if (loadSettings().sound) audioReady(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && audioCtx) audioReady(); });
+
+// notes: [frekuensi, durasi, jeda, volume]. Dijadwalkan setelah konteks benar-benar jalan.
+async function play(notes, type = 'sine') {
+  if (!await audioReady()) return false;
+  const now = audioCtx.currentTime + 0.01;
+  for (const [freq, dur, delay, gain] of notes) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = now + delay;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.006); // attack: tanpa bunyi "klik" pecah
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  return true;
+}
+const tapSound = () => play([[880, .09, 0, .35]], 'triangle');
+const doneSound = () => play([[880, .25, 0, .3], [1174.66, .3, .13, .3], [1567.98, .5, .26, .3]]);
+
+// Durasi eksplisit (ms): lebih terasa daripada impact LIGHT
+async function buzz(pattern) {
+  const hp = window.Capacitor?.Plugins?.Haptics;
+  try {
+    if (hp) {
+      for (let i = 0; i < pattern.length; i += 2) {
+        await hp.vibrate({ duration: pattern[i] });
+        if (i + 1 < pattern.length) await new Promise(r => setTimeout(r, pattern[i] + pattern[i + 1]));
+      }
+      return true;
+    }
+    return !!navigator.vibrate?.(pattern);
+  } catch (_) { return false; }
 }
 function feedback(done) {
   const st = loadSettings();
-  if (st.vibrate) {
-    const hp = window.Capacitor?.Plugins?.Haptics;
-    if (hp) hp.impact({ style: done ? 'HEAVY' : 'LIGHT' }).catch(() => {});
-    else if (navigator.vibrate) navigator.vibrate(done ? [70, 40, 70, 40, 120] : 25);
-  }
-  if (st.sound) {
-    if (done) { beep(880, .18); beep(1174.66, .22, .12); beep(1567.98, .35, .24); }
-    else beep(660, .07, 0, 0.06);
-  }
+  if (st.vibrate) buzz(done ? [90, 70, 90, 70, 220] : [35]);
+  if (st.sound) done ? doneSound() : tapSound();
 }
 
 /* ---------- Layar amalan + counter + target + mode fokus ---------- */
@@ -211,6 +238,7 @@ function openWirid(key) {
     btn._render = render; render();
     btn.addEventListener('click', e => {
       document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c.dataset.card === String(i)));
+      const reached = counts[i] < targets[i] && counts[i] + 1 === targets[i];
       if (counts[i] < targets[i]) { counts[i]++; addTap(); }
       render();
       const num = btn.querySelector('.counter-num');
@@ -222,7 +250,8 @@ function openWirid(key) {
       rip.style.left = (e.clientX - r.left) + 'px'; rip.style.top = (e.clientY - r.top) + 'px';
       btn.appendChild(rip); setTimeout(() => rip.remove(), 600);
       btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-      if (counts[i] === targets[i]) { feedback(true); checkAllDone(); } else feedback(false);
+      if (reached) { feedback(true); checkAllDone(); FX.celebrate(btn); }
+      else { feedback(false); FX.tap(btn); }
     });
     btn.closest('.wirid-card').querySelector('[data-reset]').addEventListener('click', () => { counts[i] = 0; render(); });
   });
@@ -243,6 +272,7 @@ function openWirid(key) {
   $('#btn-focus-exit').addEventListener('click', () => document.body.classList.remove('focus'));
   $('#btn-mark').addEventListener('click', () => { markDone(key); feedback(true); $('#btn-mark').textContent = '✓ Selesai hari ini'; });
   show('wirid-screen');
+  FX.reveal();
 }
 
 /* ---------- Pengingat per amalan (migrasi dari rotib-reminder lama) ---------- */
@@ -308,16 +338,17 @@ setInterval(() => {  // fallback saat aplikasi terbuka (web/browser)
 }, 20000);
 
 /* ---------- Pengaturan + ekspor/impor ---------- */
-$('#btn-test-vibrate').addEventListener('click', () => {
-  const hp = window.Capacitor?.Plugins?.Haptics;
-  const st = $('#feedback-status');
-  if (hp) { hp.impact({ style: 'HEAVY' }).then(()=>st.textContent='Getar: plugin Haptics jalan.').catch(e=>st.textContent='Getar error: '+e); }
-  else if (navigator.vibrate) { const ok=navigator.vibrate([80,50,80]); st.textContent='Getar: navigator.vibrate '+(ok?'diterima':'ditolak')+'.'; }
-  else st.textContent='Getar: tidak didukung perangkat ini.';
+$('#btn-test-vibrate').addEventListener('click', async () => {
+  const ok = await buzz([90, 70, 220]);
+  $('#feedback-status').textContent = ok
+    ? 'Perintah getar terkirim. Jika tidak terasa, cek pengaturan getaran dan mode hemat baterai HP.'
+    : 'Getar tidak didukung atau ditolak perangkat ini.';
 });
-$('#btn-test-sound').addEventListener('click', () => {
-  beep(880,.25,0,0.15); beep(1174.66,.3,.15,0.15);
-  $('#feedback-status').textContent='Suara: bunyi tes dimainkan'+(audioCtx?' ('+audioCtx.state+')':'')+'.';
+$('#btn-test-sound').addEventListener('click', async () => {
+  const ok = await doneSound();
+  $('#feedback-status').textContent = ok
+    ? 'Bunyi tes dimainkan. Jika senyap, naikkan volume MEDIA.'
+    : 'Audio belum bisa dijalankan. Ketuk sekali lagi.';
 });
 $('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.target.checked }); feedback(false); });
 $('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked }); feedback(false); });
@@ -358,6 +389,12 @@ renderHome();
   const splash = $('#splash');
   if (!splash) { document.body.classList.remove('intro'); return; }
   if (reducedMotion()) { splash.remove(); document.body.classList.remove('intro'); return; }
-  setTimeout(() => splash.classList.add('gone'), 950);
-  setTimeout(() => { splash.remove(); document.body.classList.remove('intro'); }, 1400);
+  let closed = false;
+  const close = () => {
+    if (closed) return; closed = true;
+    splash.classList.add('gone');
+    setTimeout(() => { splash.remove(); document.body.classList.remove('intro'); FX.reveal(); }, 450);
+  };
+  splash.addEventListener('click', close);
+  setTimeout(close, 1700);
 })();

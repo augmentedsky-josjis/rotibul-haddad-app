@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self';" />
   <meta name="theme-color" content="#b8dc4f" />
   <title>Wirid-wirid As-Sa'idiyyah 2</title>
   <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/motion.css" />
 </head>
 <body class="intro">
   <div id="splash" class="splash" aria-hidden="true">
-    <div class="splash-shapes"><i class="s1"></i><i class="s2"></i></div>
+    <svg class="splash-star" viewBox="-60 -60 120 120">
+      <g class="draw"><rect x="-32" y="-32" width="64" height="64" pathLength="1"/><rect x="-32" y="-32" width="64" height="64" pathLength="1" transform="rotate(45)"/><circle r="52" pathLength="1"/><circle r="19" pathLength="1"/></g>
+    </svg>
     <p class="splash-ar" lang="ar" dir="rtl">اَلْأَوْرَادُ السَّعِيدِيَّةُ</p>
     <p class="splash-title">Wirid Harian</p>
     <p class="splash-sub">As-Sa'idiyyah 2</p>
@@ -119,6 +122,7 @@
   </section>
 
   <script src="./lib/pdfjs/pdf.min.js"></script>
+  <script src="./js/motion.js"></script>
   <script src="./js/wirid.js"></script>
   <script src="./js/app.js"></script>
 </body>
