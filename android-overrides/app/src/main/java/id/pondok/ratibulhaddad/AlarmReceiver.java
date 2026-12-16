@@ -31,7 +31,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             int id = a.getInt("id");
             if (!a.optBoolean("once")) AlarmScheduler.schedule(c, a);
 
-            // Suara alarm aplikasi: "Waktunya berzikir" (res/raw/wirid_alarm.ogg),
+            // Suara alarm aplikasi: "Waktunya berzikir" (res/raw/wirid_alarm.mp3),
             // di-loop FLAG_INSISTENT sampai dimatikan / timeout 3 menit.
             // Fallback bunyi alarm bawaan bila resource tidak ditemukan.
             Uri sound = Uri.parse("android.resource://" + c.getPackageName() + "/raw/wirid_alarm");

@@ -8,12 +8,12 @@ const fs = require('fs');
 if (fs.existsSync('android/app/src/main')) {
   fs.cpSync('android-overrides/app/src/main', 'android/app/src/main', { recursive: true });
   // Suara alarm disimpan base64 (push teks), di-decode jadi res/raw saat build
-  const b64 = 'android/app/src/main/res/raw/wirid_alarm.ogg.b64';
+  const b64 = 'android/app/src/main/res/raw/wirid_alarm.mp3.b64';
   if (fs.existsSync(b64)) {
-    fs.writeFileSync('android/app/src/main/res/raw/wirid_alarm.ogg',
+    fs.writeFileSync('android/app/src/main/res/raw/wirid_alarm.mp3',
       Buffer.from(fs.readFileSync(b64, 'utf8'), 'base64'));
     fs.rmSync(b64);
-    console.log('Suara alarm wirid_alarm.ogg ditulis ke res/raw.');
+    console.log('Suara alarm wirid_alarm.mp3 ditulis ke res/raw.');
   }
   const version = require('../package.json').version;
   const code = Math.floor(Date.now() / 60000);
