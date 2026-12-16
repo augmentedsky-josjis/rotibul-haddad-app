@@ -442,6 +442,44 @@ $('#import-file').addEventListener('change', async e => {
   e.target.value = '';
 });
 
+/* ---------- Tombol kembali Android ----------
+   Back dari fokus/PDF/amalan kembali ke menu, bukan keluar.
+   Keluar hanya: tutup dari recent apps, back 2x di home, tombol Keluar. */
+let lastBackAt = 0, toastTimer = null;
+function showToast(text) {
+  let t = $('#app-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'app-toast'; t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);' +
+      'background:#111;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;' +
+      'z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;max-width:88vw;text-align:center';
+    document.body.appendChild(t);
+  }
+  t.textContent = text;
+  requestAnimationFrame(() => { t.style.opacity = '1'; });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2000);
+}
+function exitApp() {
+  const app = window.Capacitor?.Plugins?.App;
+  if (app?.exitApp) app.exitApp();
+  else showToast('Tutup aplikasi dari tab/recent apps.');
+}
+function handleBack() {
+  if (document.body.classList.contains('focus')) {   // mode fokus -> layar amalan
+    document.body.classList.remove('focus'); return;
+  }
+  if (!$('#viewer-container').hidden) { show('home-screen'); return; }  // PDF -> menu
+  if ($('#wirid-screen').classList.contains('screen--active')) { show('home-screen'); return; }
+  const now = Date.now();                              // di home: back 2x untuk keluar
+  if (now - lastBackAt < 2000) { exitApp(); return; }
+  lastBackAt = now;
+  showToast('Tekan sekali lagi untuk keluar');
+}
+window.Capacitor?.Plugins?.App?.addListener?.('backButton', handleBack);
+$('#btn-exit').addEventListener('click', exitApp);
+
 /* ---------- Mulai ---------- */
 applySettings();
 renderReminders();

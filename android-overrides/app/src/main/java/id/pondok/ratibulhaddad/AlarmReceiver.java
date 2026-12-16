@@ -15,7 +15,8 @@ import org.json.JSONObject;
 
 /** Membunyikan alarm sampai dimatikan (maksimal 3 menit). */
 public class AlarmReceiver extends BroadcastReceiver {
-    private static final String CHANNEL = "wirid-alarm";
+    // v2: suara channel tidak bisa diganti setelah channel dibuat, jadi id baru
+    private static final String CHANNEL = "wirid-alarm-v2";
 
     @Override
     @SuppressWarnings("deprecation")
@@ -30,7 +31,12 @@ public class AlarmReceiver extends BroadcastReceiver {
             int id = a.getInt("id");
             if (!a.optBoolean("once")) AlarmScheduler.schedule(c, a);
 
-            Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            // Suara alarm aplikasi: "Waktunya berzikir" (res/raw/wirid_alarm.ogg),
+            // di-loop FLAG_INSISTENT sampai dimatikan / timeout 3 menit.
+            // Fallback bunyi alarm bawaan bila resource tidak ditemukan.
+            Uri sound = Uri.parse("android.resource://" + c.getPackageName() + "/raw/wirid_alarm");
+            if (c.getResources().getIdentifier("wirid_alarm", "raw", c.getPackageName()) == 0)
+                sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
             long[] pattern = {0, 700, 500, 700, 500};
             Notification.Builder b;
