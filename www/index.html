@@ -2,16 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"
-  />
-  <meta
-    http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self';"
-  />
-  <meta name="theme-color" content="#14452F" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self';" />
+  <meta name="theme-color" content="#b8dc4f" />
   <title>Wirid-wirid As-Sa'idiyyah 2</title>
+  <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -22,7 +17,7 @@
         <span class="top-bar__arabic" lang="ar" dir="rtl">اَلْأَوْرَادُ السَّعِيدِيَّةُ</span>
         <span class="top-bar__latin">Wirid-wirid As-Sa'idiyyah 2</span>
       </div>
-      <span class="top-bar__ornament" aria-hidden="true">۞</span>
+      <button id="theme-btn" class="theme-btn" type="button" aria-label="Mode gelap/terang" title="Mode gelap/terang">◐</button>
     </div>
   </header>
 
@@ -31,68 +26,79 @@
       <div class="spinner" aria-hidden="true"></div>
       <p>Membuka kitab Ratibul Haddad...</p>
     </div>
-
     <div id="error-state" class="status-box hidden" role="alert">
       <p class="error-title">File PDF tidak ditemukan</p>
-      <p class="error-desc">
-        Pastikan file asli telah disimpan di:<br />
-        <code>www/assets/pdf/ratibul-haddad.pdf</code>
-      </p>
+      <p>Pastikan file asli telah disimpan di:<br /><code>www/assets/pdf/ratibul-haddad.pdf</code></p>
     </div>
-
-    <div id="zoom-stage" class="zoom-stage">
-      <div id="pdf-pages" class="pdf-pages"></div>
-    </div>
+    <div id="zoom-stage" class="zoom-stage"><div id="pdf-pages" class="pdf-pages"></div></div>
   </main>
+  <button id="rotib-done" class="rotib-done" type="button" hidden>✓ Selesai hari ini</button>
 
   <nav id="bottom-bar" hidden class="bottom-bar" aria-label="Navigasi Halaman dan Zoom">
     <div class="control-group" aria-label="Navigasi Halaman">
-      <button id="btn-prev" class="ctrl-btn" type="button" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
-        ‹
-      </button>
-      <label class="page-indicator" for="page-select" title="Pilih Halaman">
-        <span>Hal.</span>
+      <button id="btn-prev" class="ctrl-btn" type="button" aria-label="Halaman Sebelumnya">‹</button>
+      <label class="page-indicator" for="page-select"><span>Hal.</span>
         <select id="page-select" aria-label="Pilih Nomor Halaman"></select>
-        <span id="page-total">/ 6</span>
-      </label>
-      <button id="btn-next" class="ctrl-btn" type="button" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
-        ›
-      </button>
+        <span id="page-total">/ 6</span></label>
+      <button id="btn-next" class="ctrl-btn" type="button" aria-label="Halaman Berikutnya">›</button>
     </div>
-
     <div class="divider" aria-hidden="true"></div>
-
     <div class="control-group" aria-label="Kontrol Perbesaran">
-      <button id="btn-zoom-out" class="ctrl-btn" type="button" title="Perkecil" aria-label="Perkecil Tampilan">
-        −
-      </button>
-      <button id="btn-zoom-reset" class="zoom-label" type="button" title="Reset Ukuran Layar" aria-label="Reset Zoom ke 100%">
-        100%
-      </button>
-      <button id="btn-zoom-in" class="ctrl-btn" type="button" title="Perbesar" aria-label="Perbesar Tampilan">
-        +
-      </button>
+      <button id="btn-zoom-out" class="ctrl-btn" type="button" aria-label="Perkecil Tampilan">−</button>
+      <button id="btn-zoom-reset" class="zoom-label" type="button" aria-label="Reset Zoom ke 100%">100%</button>
+      <button id="btn-zoom-in" class="ctrl-btn" type="button" aria-label="Perbesar Tampilan">+</button>
     </div>
   </nav>
 
   <section id="home-screen" class="screen screen--active" aria-label="Pilih Amalan">
-    <div class="home-hero"><span class="home-ornament">۞</span><h1 class="arabic">اَلْأَوْرَادُ</h1><p>Pilih amalan yang ingin dibaca</p></div>
+    <div class="home-hero">
+      <div class="hero-shapes" aria-hidden="true"><i class="s1"></i><i class="s2"></i></div>
+      <p class="arabic" lang="ar" dir="rtl" style="text-align:left">اَلْأَوْرَادُ</p>
+      <h1>Wirid Harian</h1>
+      <p id="hero-date">Pilih amalan yang ingin dibaca</p>
+    </div>
+
+    <div class="streak-card" aria-label="Streak harian">
+      <div class="streak-head"><strong>Istiqomah</strong><span class="chip" id="streak-chip">0 hari</span></div>
+      <div class="week-row" id="week-row"></div>
+      <p class="streak-sub" id="streak-sub">Selesaikan amalan hari ini untuk memulai streak.</p>
+    </div>
+
+    <div class="section-title"><h2>Amalan</h2><span class="chip dark" id="today-chip">0/4 hari ini</span></div>
     <div class="menu-grid">
-      <button class="menu-card" data-open="rotib"><span class="menu-card__ar arabic">رَاتِبُ الْحَدَّادِ</span><span>Rotibul Haddad</span><small>Ba'da Maghrib</small></button>
-      <button class="menu-card" data-open="fatih"><span class="menu-card__ar arabic">الصَّلَاةُ الْفَاتِحِيَّةُ</span><span>Sholawat Fatih</span><small>111x sehari</small></button>
-      <button class="menu-card" data-open="doa"><span class="menu-card__ar arabic">دُعَاءُ تَيْسِيرِ الْأُمُورِ</span><span>Doa Dipermudah Urusan</span><small>3x setelah sholat fardhu</small></button>
-      <button class="menu-card" data-open="tahajjud"><span class="menu-card__ar arabic">وِرْدُ التَّهَجُّدِ</span><span>Wirid Tahajjud</span><small>Rizki &amp; kecerdasan</small></button>
+      <button class="menu-card tile-dark" data-open="rotib"><span class="done-badge">✓</span><span class="menu-card__ar arabic">رَاتِبُ الْحَدَّادِ</span><span>Rotibul Haddad</span><small>Ba'da Maghrib</small><span class="chip tile-chip">Kitab PDF</span></button>
+      <button class="menu-card tile-lime" data-open="fatih"><span class="done-badge">✓</span><span class="menu-card__ar arabic">الصَّلَاةُ الْفَاتِحِيَّةُ</span><span>Sholawat Fatih</span><small>111x sehari</small><span class="chip dark tile-chip">111x</span></button>
+      <button class="menu-card" data-open="doa"><span class="done-badge">✓</span><span class="menu-card__ar arabic">دُعَاءُ تَيْسِيرِ الْأُمُورِ</span><span>Doa Dipermudah Urusan</span><small>3x setelah sholat fardhu</small><span class="chip tile-chip">3x</span></button>
+      <button class="menu-card tile-dark" data-open="tahajjud"><span class="done-badge">✓</span><span class="menu-card__ar arabic">وِرْدُ التَّهَجُّدِ</span><span>Wirid Tahajjud</span><small>Rizki &amp; kecerdasan</small><span class="chip tile-chip">Malam</span></button>
     </div>
-    <div class="reminder-card">
-      <div><strong>Pengingat Rotib ba'da Maghrib</strong><small id="reminder-status">Belum diatur</small></div>
-      <label class="switch"><input type="checkbox" id="reminder-enabled"><span></span></label>
-      <input type="time" id="reminder-time" value="18:15" aria-label="Jam pengingat">
-      <button id="reminder-save" class="btn-gold" type="button">Simpan</button>
+
+    <div class="section-title"><h2>Statistik Mingguan</h2><span class="chip" id="stats-chip">0 ketukan</span></div>
+    <div class="card" style="margin-top:0">
+      <div class="stats-bars" id="stats-bars"></div>
+      <p class="sub" style="margin:12px 0 0" id="stats-sub">Ketukan counter 7 hari terakhir.</p>
     </div>
-  <div class="settings-card">
-      <strong>Efek Counter</strong>
-      <label class="setting-toggle">Getar <span class="switch"><input type="checkbox" id="opt-vibrate" checked><span></span></span></label>
-      <label class="setting-toggle">Suara <span class="switch"><input type="checkbox" id="opt-sound" checked><span></span></span></label>
+
+    <div class="section-title"><h2>Kalender</h2><span class="chip" id="cal-chip"></span></div>
+    <div class="card" style="margin-top:0">
+      <div class="cal-head"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+
+    <div class="section-title"><h2>Pengingat per Amalan</h2></div>
+    <div class="card" style="margin-top:0" id="reminder-card"></div>
+
+    <div class="section-title"><h2>Pengaturan</h2></div>
+    <div class="card" style="margin-top:0">
+      <div class="setting-row"><label for="opt-vibrate">Getar counter</label><span class="switch"><input type="checkbox" id="opt-vibrate" checked><span></span></span></div>
+      <div class="setting-row"><label for="opt-sound">Suara counter</label><span class="switch"><input type="checkbox" id="opt-sound" checked><span></span></span></div>
+      <div class="setting-row"><label for="opt-dark">Mode gelap</label><span class="switch"><input type="checkbox" id="opt-dark"><span></span></span></div>
+      <div class="setting-row"><label for="opt-arabic">Ukuran huruf Arab</label><input type="range" id="opt-arabic" min="22" max="44" step="2" value="30"><b id="arabic-size-val">30</b></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-export" type="button">Ekspor Data</button>
+        <button class="btn ghost" id="btn-import" type="button">Impor Data</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="sub" style="margin:12px 0 0" id="data-status">Data tersimpan offline di HP ini. Ekspor untuk cadangan/pindah HP.</p>
     </div>
   </section>
 

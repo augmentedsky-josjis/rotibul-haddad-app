@@ -24,3 +24,13 @@ Proyek Capacitor siap-build yang sudah menanamkan file asli Anda di `www/assets/
 - Efek getar dan suara pada counter, masing-masing bisa dimatikan di layar awal.
 - Font Arab Scheherazade New (OFL, gaya Arabic typewriting) disematkan offline. Font Arabic Typesetting asli milik Microsoft tidak berlisensi bebas sehingga tidak dibundel.
 - Tombol ketuk counter bulat besar dengan ring progres dan efek ripple.
+
+## Fitur v1.3.0
+- UI flat hijau lime + hitam + krem (referensi Har): kartu rounded besar, chip pill, dark card, grid tile amalan.
+- Streak istiqomah harian + centang minggu ini + kalender bulan.
+- Target harian per amalan bisa diatur (+/− di tiap counter, tersimpan).
+- Pengingat per amalan (Rotib, Fatih, Doa, Tahajjud), jam masing-masing bisa diatur; pengingat Rotib lama otomatis termigrasi.
+- Mode Fokus: layar penuh gelap, teks + counter besar saja.
+- Statistik mingguan: ketukan counter + amalan selesai 7 hari terakhir.
+- Ukuran huruf Arab bisa diatur, mode gelap/terang.
+- Ekspor/impor data (JSON) untuk cadangan/pindah HP. Data lama (localStorage) tetap kompatibel, package id tidak berubah.

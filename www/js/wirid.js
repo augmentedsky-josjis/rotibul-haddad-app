@@ -16,20 +16,115 @@ const AMALAN = {
     { label: 'Al-Fatihah untuk', text: 'Abah Hasan, Kyai Badrussoleh, Gus Dur, Kyai Hasyim Asy\'ari, Nabi Muhammad', count: 1, latin: true } ] }
 };
 const $ = s => document.querySelector(s);
+const AMALAN_META = {
+  rotib: { title: 'Rotibul Haddad', defTime: '18:15', body: "Waktunya membaca Rotib ba'da Maghrib" },
+  fatih: { title: 'Sholawat Fatih', defTime: '05:00', body: 'Waktunya membaca Sholawat Fatih 111x' },
+  doa: { title: 'Doa Dipermudah Urusan', defTime: '12:15', body: 'Baca doa dipermudah urusan 3x setelah sholat fardhu' },
+  tahajjud: { title: 'Wirid Tahajjud', defTime: '03:00', body: 'Waktunya wirid tahajjud' }
+};
+const SKEY = 'wirid-settings';           // lama: {vibrate,sound} (+dark,arabicSize baru, kompatibel)
+const RKEY = 'rotib-reminder';           // lama: {enabled,time} — dimigrasi, tidak dihapus
+const HKEY = 'wirid-history-v2';         // { 'YYYY-MM-DD': {done:{key:true}, taps:n} }
+const TKEY = 'wirid-targets-v2';         // {key:[target per item]}
+const REMKEY = 'wirid-reminders-v2';     // {key:{enabled,time}}
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const loadJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } };
+const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+function loadSettings() {
+  return Object.assign({ vibrate: true, sound: true, dark: false, arabicSize: 30 }, loadJSON(SKEY, {}));
+}
+function applySettings() {
+  const st = loadSettings();
+  document.body.classList.toggle('dark', !!st.dark);
+  document.documentElement.style.setProperty('--arabic-size', st.arabicSize + 'px');
+  $('#opt-vibrate').checked = st.vibrate; $('#opt-sound').checked = st.sound;
+  $('#opt-dark').checked = !!st.dark; $('#opt-arabic').value = st.arabicSize;
+  $('#arabic-size-val').textContent = st.arabicSize;
+}
+function patchSettings(p) { saveJSON(SKEY, Object.assign(loadSettings(), p)); applySettings(); }
+
+/* ---------- Riwayat, streak, statistik, kalender ---------- */
+function loadHistory() { return loadJSON(HKEY, {}); }
+function todayRec(h) { const k = dayKey(); h[k] = h[k] || { done: {}, taps: 0 }; return h[k]; }
+function markDone(key) {
+  const h = loadHistory(); todayRec(h).done[key] = true; saveJSON(HKEY, h); renderHome();
+}
+function addTap() {
+  const h = loadHistory(); todayRec(h).taps++; saveJSON(HKEY, h);
+}
+function streakOf(h) {
+  let n = 0; const d = new Date();
+  if (!h[dayKey(d)]?.done || !Object.keys(h[dayKey(d)].done).length) d.setDate(d.getDate() - 1);
+  while (h[dayKey(d)]?.done && Object.keys(h[dayKey(d)].done).length) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const DAY_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+function renderHome() {
+  const h = loadHistory(), today = dayKey(), doneToday = h[today]?.done || {};
+  $('#hero-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const st = streakOf(h);
+  $('#streak-chip').textContent = st + ' hari beruntun';
+  $('#streak-sub').textContent = Object.keys(doneToday).length
+    ? 'Hari ini sudah ' + Object.keys(doneToday).length + ' amalan selesai. Istiqomah terus.'
+    : 'Selesaikan amalan hari ini untuk memulai streak.';
+  $('#today-chip').textContent = Object.keys(doneToday).length + '/4 hari ini';
+  // Baris minggu (Senin–Minggu minggu ini)
+  const now = new Date(), monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  $('#week-row').innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday); d.setDate(monday.getDate() + i);
+    const done = h[dayKey(d)]?.done && Object.keys(h[dayKey(d)].done).length;
+    return `<div class="day-dot${done ? ' done' : ''}${dayKey(d) === today ? ' today' : ''}"><b>${done ? '✓' : d.getDate()}</b><span>${DAY_ID[d.getDay()]}</span></div>`;
+  }).join('');
+  document.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('is-done', !!doneToday[b.dataset.open]));
+  // Statistik 7 hari
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+  const taps = days.map(d => h[dayKey(d)]?.taps || 0), max = Math.max(1, ...taps);
+  $('#stats-bars').innerHTML = days.map((d, i) =>
+    `<div class="stat-col"><b>${taps[i] || ''}</b><div class="stat-bar" style="height:${Math.max(5, taps[i] / max * 78)}px"></div><span>${DAY_ID[d.getDay()]}</span></div>`).join('');
+  const totalTaps = taps.reduce((a, b) => a + b, 0);
+  const totalDone = days.reduce((a, d) => a + Object.keys(h[dayKey(d)]?.done || {}).length, 0);
+  $('#stats-chip').textContent = totalTaps + ' ketukan';
+  $('#stats-sub').textContent = '7 hari terakhir: ' + totalTaps + ' ketukan counter, ' + totalDone + ' amalan selesai.';
+  // Kalender bulan ini
+  const y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1), dim = new Date(y, m + 1, 0).getDate();
+  $('#cal-chip').textContent = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  let cells = '<span></span>'.repeat((first.getDay() + 6) % 7);
+  for (let d = 1; d <= dim; d++) {
+    const k = dayKey(new Date(y, m, d)), done = h[k]?.done && Object.keys(h[k].done).length;
+    cells += `<div class="cal-cell${done ? ' done' : ''}${k === today ? ' today' : ''}">${done ? '✓' : d}</div>`;
+  }
+  $('#cal-grid').innerHTML = cells;
+  const rd = $('#rotib-done');
+  rd.textContent = doneToday.rotib ? '✓ Rotib selesai hari ini' : '✓ Selesai hari ini';
+}
+
+/* ---------- Navigasi ---------- */
 function show(id) {
+  document.body.classList.remove('focus');
   document.querySelectorAll('.screen').forEach(e => e.classList.toggle('screen--active', e.id === id));
   const rotib = id === 'rotib';
   $('#viewer-container').hidden = !rotib;
   $('#bottom-bar').hidden = !rotib;
+  $('#rotib-done').hidden = !rotib;
   if (rotib) document.querySelectorAll('.screen').forEach(e => e.classList.remove('screen--active'));
+  if (id === 'home-screen') renderHome();
   window.scrollTo(0, 0);
 }
-// Efek getar & suara (bisa dimatikan, tersimpan)
-const SKEY = 'wirid-settings';
-function loadSettings() {
-  try { return Object.assign({ vibrate: true, sound: true }, JSON.parse(localStorage.getItem(SKEY))); }
-  catch { return { vibrate: true, sound: true }; }
-}
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
+  b.dataset.open === 'rotib' ? show('rotib') : openWirid(b.dataset.open);
+}));
+$('#btn-home').addEventListener('click', () => show('home-screen'));
+const back = document.createElement('button');
+back.className = 'btn-back btn-back--float'; back.textContent = '‹ Menu Amalan';
+back.addEventListener('click', () => show('home-screen'));
+document.body.appendChild(back);
+new MutationObserver(() => { back.hidden = $('#viewer-container').hidden; })
+  .observe($('#viewer-container'), { attributes: true, attributeFilter: ['hidden'] });
+back.hidden = true;
+$('#rotib-done').addEventListener('click', () => { markDone('rotib'); feedback(true); });
+
+/* ---------- Efek getar & suara ---------- */
 let audioCtx = null;
 function beep(freq, dur, delay = 0, gain = 0.12) {
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -44,8 +139,8 @@ function beep(freq, dur, delay = 0, gain = 0.12) {
 function feedback(done) {
   const st = loadSettings();
   if (st.vibrate) {
-    const h = window.Capacitor?.Plugins?.Haptics;
-    if (h) h.impact({ style: done ? 'HEAVY' : 'LIGHT' }).catch(() => {});
+    const hp = window.Capacitor?.Plugins?.Haptics;
+    if (hp) hp.impact({ style: done ? 'HEAVY' : 'LIGHT' }).catch(() => {});
     else if (navigator.vibrate) navigator.vibrate(done ? [70, 40, 70, 40, 120] : 18);
   }
   if (st.sound) {
@@ -53,46 +148,56 @@ function feedback(done) {
     else beep(660, .07, 0, 0.06);
   }
 }
-function renderSettings() {
-  const st = loadSettings();
-  $('#opt-vibrate').checked = st.vibrate;
-  $('#opt-sound').checked = st.sound;
+
+/* ---------- Layar amalan + counter + target + mode fokus ---------- */
+function targetsFor(key) {
+  const saved = loadJSON(TKEY, {})[key] || [];
+  return AMALAN[key].items.map((it, i) => Math.max(1, saved[i] || it.count));
 }
-['opt-vibrate', 'opt-sound'].forEach(id => $('#' + id).addEventListener('change', () => {
-  localStorage.setItem(SKEY, JSON.stringify({
-    vibrate: $('#opt-vibrate').checked, sound: $('#opt-sound').checked }));
-  feedback(false);
-}));
-renderSettings();
+let currentKey = null;
 function openWirid(key) {
-  const a = AMALAN[key];
-  $('#wirid-content').innerHTML = `<h2 class="wirid-title">${a.title}</h2><p class="wirid-note">${a.note}</p>` +
+  currentKey = key;
+  const a = AMALAN[key], targets = targetsFor(key);
+  $('#wirid-content').innerHTML =
+    `<div class="wirid-head"><h2 class="wirid-title">${a.title}</h2><p class="wirid-note">${a.note}</p>
+     <div class="wirid-actions">
+       <button class="btn" id="btn-focus" type="button">Mode Fokus</button>
+       <button class="btn light focus-exit" id="btn-focus-exit" type="button">Keluar Fokus</button>
+       <button class="btn ghost" id="btn-mark" type="button">✓ Tandai Selesai</button>
+     </div></div>` +
     (a.intro ? `<article class="wirid-card tawassul"><h3>${a.intro.label}</h3><p class="arabic arabic-text" lang="ar" dir="rtl">${a.intro.text}</p><p class="hint">${a.intro.hint}</p></article>` : '') +
     a.items.map((it, i) => `
-    <article class="wirid-card" style="animation-delay:${i * 90}ms">
+    <article class="wirid-card" data-card="${i}" style="animation-delay:${i * 70}ms">
       ${it.label ? `<h3>${it.label}</h3>` : ''}
       <p class="${it.latin ? 'latin-text' : 'arabic arabic-text'}" ${it.latin ? '' : 'lang="ar" dir="rtl"'}>${it.text}</p>
       ${it.hint ? `<p class="hint">${it.hint}</p>` : ''}
+      <div class="target-row"><span>Target hari ini</span><span class="sp"></span>
+        <span class="stepper"><button type="button" data-tdec="${i}" aria-label="Kurangi target">−</button><b data-tval="${i}">${targets[i]}x</b><button type="button" data-tinc="${i}" aria-label="Tambah target">+</button></span>
+      </div>
       <div class="counter-row">
-        <button class="counter-main" data-count="${i}" data-target="${it.count}" type="button" aria-label="Ketuk untuk menghitung">
+        <button class="counter-main" data-count="${i}" type="button" aria-label="Ketuk untuk menghitung">
           <svg class="counter-ring" viewBox="0 0 168 168"><circle class="ring-bg" cx="84" cy="84" r="78"></circle><circle class="ring-fg" cx="84" cy="84" r="78"></circle></svg>
           <span class="counter-num">0</span>
-          <span class="counter-label">ketuk · target ${it.count}</span>
+          <span class="counter-label">ketuk · target ${targets[i]}</span>
         </button>
         <button class="counter-btn" data-reset="${i}" type="button">↺ Ulang</button>
       </div>
     </article>`).join('');
+  const counts = a.items.map(() => 0);
+  const checkAllDone = () => { if (counts.every((n, i) => n >= targets[i])) markDone(key); };
   document.querySelectorAll('[data-count]').forEach(btn => {
-    let n = 0; const target = +btn.dataset.target;
-    const ring = btn.querySelector('.ring-fg');
-    const CIRC = 2 * Math.PI * 78;
+    const i = +btn.dataset.count, ring = btn.querySelector('.ring-fg'), CIRC = 2 * Math.PI * 78;
     ring.style.strokeDasharray = CIRC; ring.style.strokeDashoffset = CIRC;
     const render = () => {
-      btn.querySelector('.counter-num').textContent = n;
-      ring.style.strokeDashoffset = CIRC * (1 - n / target);
+      btn.querySelector('.counter-num').textContent = counts[i];
+      btn.querySelector('.counter-label').textContent = 'ketuk · target ' + targets[i];
+      ring.style.strokeDashoffset = CIRC * (1 - Math.min(1, counts[i] / targets[i]));
+      btn.classList.toggle('done', counts[i] >= targets[i]);
     };
+    btn._render = render; render();
     btn.addEventListener('click', e => {
-      if (n < target) n++;
+      document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c.dataset.card === String(i)));
+      if (counts[i] < targets[i]) { counts[i]++; addTap(); }
       render();
       const r = btn.getBoundingClientRect(), rip = document.createElement('span');
       rip.className = 'ripple';
@@ -101,69 +206,123 @@ function openWirid(key) {
       rip.style.left = (e.clientX - r.left) + 'px'; rip.style.top = (e.clientY - r.top) + 'px';
       btn.appendChild(rip); setTimeout(() => rip.remove(), 600);
       btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-      if (n === target) { btn.classList.add('done'); feedback(true); } else feedback(false);
+      if (counts[i] === targets[i]) { feedback(true); checkAllDone(); } else feedback(false);
     });
-    btn.closest('.wirid-card').querySelector('[data-reset]').addEventListener('click', () => {
-      n = 0; render(); btn.classList.remove('done');
-    });
+    btn.closest('.wirid-card').querySelector('[data-reset]').addEventListener('click', () => { counts[i] = 0; render(); });
   });
+  const bumpTarget = (i, delta) => {
+    targets[i] = Math.max(1, targets[i] + delta);
+    const all = loadJSON(TKEY, {}); all[key] = targets; saveJSON(TKEY, all);
+    document.querySelector(`[data-tval="${i}"]`).textContent = targets[i] + 'x';
+    document.querySelector(`[data-count="${i}"]`)._render();
+  };
+  document.querySelectorAll('[data-tinc]').forEach(b => b.addEventListener('click', () => bumpTarget(+b.dataset.tinc, 1)));
+  document.querySelectorAll('[data-tdec]').forEach(b => b.addEventListener('click', () => bumpTarget(+b.dataset.tdec, -1)));
+  $('#btn-focus').addEventListener('click', () => {
+    document.body.classList.add('focus');
+    const first = document.querySelector('.wirid-card[data-card]');
+    document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c === first));
+    window.scrollTo(0, 0);
+  });
+  $('#btn-focus-exit').addEventListener('click', () => document.body.classList.remove('focus'));
+  $('#btn-mark').addEventListener('click', () => { markDone(key); feedback(true); $('#btn-mark').textContent = '✓ Selesai hari ini'; });
   show('wirid-screen');
 }
-document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
-  b.dataset.open === 'rotib' ? show('rotib') : openWirid(b.dataset.open);
-}));
-$('#btn-home').addEventListener('click', () => show('home-screen'));
-const back = document.createElement('button');
-back.className = 'btn-back btn-back--float'; back.textContent = '‹ Menu Amalan';
-back.addEventListener('click', () => show('home-screen'));
-document.body.appendChild(back);
-new MutationObserver(() => { back.hidden = $('#viewer-container').hidden; })
-  .observe($('#viewer-container'), { attributes: true, attributeFilter: ['hidden'] });
-back.hidden = true;
 
-// Pengingat Rotib ba'da Maghrib (jam bisa diatur sendiri)
-const RKEY = 'rotib-reminder';
-function loadReminder() {
-  try { return JSON.parse(localStorage.getItem(RKEY)) || { enabled: false, time: '18:15' }; }
-  catch { return { enabled: false, time: '18:15' }; }
+/* ---------- Pengingat per amalan (migrasi dari rotib-reminder lama) ---------- */
+function loadReminders() {
+  let r = loadJSON(REMKEY, null);
+  if (!r) {
+    r = {};
+    const old = loadJSON(RKEY, null);
+    for (const k in AMALAN_META) r[k] = { enabled: false, time: AMALAN_META[k].defTime };
+    if (old) r.rotib = { enabled: !!old.enabled, time: old.time || '18:15' };
+    saveJSON(REMKEY, r);
+  }
+  return r;
 }
-function renderReminder() {
-  const r = loadReminder();
-  $('#reminder-enabled').checked = r.enabled;
-  $('#reminder-time').value = r.time;
-  $('#reminder-status').textContent = r.enabled ? `Aktif setiap hari pukul ${r.time}` : 'Belum aktif';
+function renderReminders() {
+  const r = loadReminders();
+  $('#reminder-card').innerHTML = Object.keys(AMALAN_META).map(k => `
+    <div class="rem-row"><span class="rem-name">${AMALAN_META[k].title}</span>
+      <input type="time" data-rem-time="${k}" value="${r[k].time}" aria-label="Jam pengingat ${AMALAN_META[k].title}">
+      <span class="switch"><input type="checkbox" data-rem-on="${k}" ${r[k].enabled ? 'checked' : ''} aria-label="Aktifkan pengingat ${AMALAN_META[k].title}"><span></span></span>
+    </div>`).join('') +
+    `<div class="btn-row"><button class="btn" id="reminder-save" type="button">Simpan Pengingat</button></div>`;
+  $('#reminder-save').addEventListener('click', async () => {
+    const out = {};
+    document.querySelectorAll('[data-rem-time]').forEach(inp => {
+      const k = inp.dataset.remTime;
+      out[k] = { enabled: document.querySelector(`[data-rem-on="${k}"]`).checked, time: inp.value || AMALAN_META[k].defTime };
+    });
+    saveJSON(REMKEY, out);
+    // Jaga kunci lama tetap sinkron untuk versi lama
+    saveJSON(RKEY, { enabled: out.rotib.enabled, time: out.rotib.time });
+    await scheduleReminders();
+    $('#reminder-save').textContent = 'Tersimpan ✓';
+    setTimeout(() => { const b = $('#reminder-save'); if (b) b.textContent = 'Simpan Pengingat'; }, 1600);
+  });
 }
-async function scheduleReminder() {
-  const r = loadReminder();
-  const cap = window.Capacitor?.Plugins?.LocalNotifications;
+async function scheduleReminders() {
+  const r = loadReminders(), cap = window.Capacitor?.Plugins?.LocalNotifications;
+  const keys = Object.keys(AMALAN_META);
   if (cap) {
-    await cap.requestPermissions();
-    const [h, m] = r.time.split(':').map(Number);
-    await cap.cancel({ notifications: [{ id: 1 }] }).catch(() => {});
-    if (r.enabled) await cap.schedule({ notifications: [{
-      id: 1, title: "Wirid-wirid As-Sa'idiyyah 2", body: "Waktunya membaca Rotib ba'da Maghrib",
-      schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }] });
-  } else if (r.enabled && 'Notification' in window) {
-    await Notification.requestPermission();
+    await cap.requestPermissions().catch(() => {});
+    await cap.cancel({ notifications: keys.map((_, i) => ({ id: i + 1 })) }).catch(() => {});
+    const notifs = keys.filter(k => r[k].enabled).map(k => {
+      const [h, m] = r[k].time.split(':').map(Number);
+      return { id: keys.indexOf(k) + 1, title: "Wirid-wirid As-Sa'idiyyah 2", body: AMALAN_META[k].body,
+        schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } };
+    });
+    if (notifs.length) await cap.schedule({ notifications: notifs }).catch(() => {});
+  } else if (Object.values(r).some(x => x.enabled) && 'Notification' in window) {
+    await Notification.requestPermission().catch(() => {});
   }
 }
-$('#reminder-save').addEventListener('click', async () => {
-  localStorage.setItem(RKEY, JSON.stringify({
-    enabled: $('#reminder-enabled').checked, time: $('#reminder-time').value || '18:15' }));
-  await scheduleReminder(); renderReminder();
-  $('#reminder-save').textContent = 'Tersimpan ✓';
-  setTimeout(() => $('#reminder-save').textContent = 'Simpan', 1600);
-});
-setInterval(() => {
-  const r = loadReminder(); if (!r.enabled) return;
-  const now = new Date();
+setInterval(() => {  // fallback saat aplikasi terbuka (web/browser)
+  const r = loadReminders(), now = new Date();
   const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const today = now.toDateString();
-  if (hhmm === r.time && localStorage.getItem(RKEY + '-fired') !== today) {
-    localStorage.setItem(RKEY + '-fired', today);
-    if ('Notification' in window && Notification.permission === 'granted')
-      new Notification("Wirid-wirid As-Sa'idiyyah 2", { body: "Waktunya membaca Rotib ba'da Maghrib" });
-    else alert("Waktunya membaca Rotib ba'da Maghrib");
+  for (const k in AMALAN_META) {
+    if (r[k].enabled && hhmm === r[k].time && localStorage.getItem(REMKEY + '-fired-' + k) !== dayKey()) {
+      localStorage.setItem(REMKEY + '-fired-' + k, dayKey());
+      if ('Notification' in window && Notification.permission === 'granted')
+        new Notification("Wirid-wirid As-Sa'idiyyah 2", { body: AMALAN_META[k].body });
+    }
   }
 }, 20000);
-renderReminder();
+
+/* ---------- Pengaturan + ekspor/impor ---------- */
+$('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.target.checked }); feedback(false); });
+$('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked }); feedback(false); });
+$('#opt-dark').addEventListener('change', e => patchSettings({ dark: e.target.checked }));
+$('#theme-btn').addEventListener('click', () => patchSettings({ dark: !loadSettings().dark }));
+$('#opt-arabic').addEventListener('input', e => patchSettings({ arabicSize: +e.target.value }));
+const DATA_KEYS = [SKEY, RKEY, HKEY, TKEY, REMKEY, 'ratibul_haddad_reader_state_v1'];
+$('#btn-export').addEventListener('click', () => {
+  const data = { app: 'wirid-as-saidiyyah-2', exportedAt: new Date().toISOString(), data: {} };
+  DATA_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data.data[k] = v; });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'wirid-backup-' + dayKey() + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('#data-status').textContent = 'Backup terunduh. Simpan file-nya untuk pindah HP.';
+});
+$('#btn-import').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    const data = parsed.data || parsed;
+    let n = 0;
+    DATA_KEYS.forEach(k => { if (typeof data[k] === 'string') { localStorage.setItem(k, data[k]); n++; } });
+    if (!n) throw new Error('kosong');
+    applySettings(); renderReminders(); renderHome();
+    $('#data-status').textContent = 'Data berhasil diimpor (' + n + ' bagian).';
+  } catch { $('#data-status').textContent = 'File tidak valid, impor dibatalkan. Data lama tetap aman.'; }
+  e.target.value = '';
+});
+
+/* ---------- Mulai ---------- */
+applySettings();
+renderReminders();
+renderHome();
