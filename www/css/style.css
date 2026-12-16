@@ -6,18 +6,23 @@
   --ink:#141712; --ink-2:#23281f;
   --cream:#f7f6ec; --card:#fffef7; --muted:#6b7263; --line:#e6e8d8;
   --arabic-size:30px;
+  --font-ui:'Plus Jakarta Sans';
+  --font-ar:'Scheherazade New';
   --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
   --top-bar-height:56px;
 }
 body.dark{--cream:#101208;--card:#1a1d12;--ink:#f4f6e8;--ink-2:#e8ecd8;--muted:#a9b198;--line:#2c311f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{background:var(--lime);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .25s ease,color .25s ease}
+body{background:var(--lime);color:var(--ink);font-family:var(--font-ui);transition:background .25s ease,color .25s ease}
 body.dark{background:#0c0e06}
-button{font:inherit;cursor:pointer;color:inherit}
+/* Font UI eksplisit di semua elemen: tidak pernah jatuh ke font HP */
+button,input,select,textarea,code{font-family:var(--font-ui)}
+button{cursor:pointer;color:inherit}
 button:active{transform:scale(.97)}
 button{transition:transform .15s var(--ease-out)}
-.arabic{font-family:'Scheherazade New',serif}
+.arabic{font-family:var(--font-ar)}
 [hidden]{display:none!important}
 .hidden{display:none!important}
 
@@ -28,7 +33,7 @@ body.ui-hidden .top-bar{transform:translateY(-110%);opacity:0;pointer-events:non
 .top-bar__inner{height:var(--top-bar-height);display:flex;align-items:center;justify-content:space-between;padding:0 18px;max-width:640px;margin:0 auto}
 .top-bar__ornament{font-size:18px}
 .top-bar__titles{display:flex;flex-direction:column;align-items:center;line-height:1.1}
-.top-bar__arabic{font-family:'Scheherazade New',serif;font-size:21px;font-weight:700}
+.top-bar__arabic{font-family:var(--font-ar);font-size:21px;font-weight:700}
 .top-bar__latin{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 .theme-btn{width:40px;height:40px;border:0;border-radius:50%;background:var(--ink);color:var(--lime);font-size:17px;font-weight:800}
 body.dark .theme-btn{background:var(--lime);color:#141712}
@@ -37,6 +42,12 @@ body.dark .theme-btn{background:var(--lime);color:#141712}
 .screen{display:none;max-width:640px;margin:0 auto;padding:calc(var(--top-bar-height) + env(safe-area-inset-top,0px) + 14px) 14px 40px}
 .screen--active{display:block;animation:fadeUp .35s var(--ease-out) both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* Transisi layar: masuk amalan geser dari kanan, kembali geser dari kiri */
+.screen--active.enter-forward{animation:enterForward .38s var(--ease-out) both}
+.screen--active.enter-back{animation:enterBack .32s var(--ease-out) both}
+@keyframes enterForward{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes enterBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.viewer-container.enter-forward{animation:enterForward .38s var(--ease-out) both}
 
 /* Home hero */
 .home-hero{background:var(--cream);border-radius:32px;padding:22px 20px 18px;position:relative;overflow:hidden}
@@ -199,4 +210,30 @@ body.ui-hidden .bottom-bar{transform:translate(-50%,140%);opacity:0;pointer-even
 .zoom-label{border:0;background:transparent;color:var(--lime);font-weight:900;min-width:52px}
 .divider{width:1px;height:24px;background:#343a2a}
 .rotib-done{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:40;border:0;background:var(--lime);color:#141712;border-radius:999px;padding:12px 18px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- Motion: splash intro + stagger masuk ---------- */
+.splash{position:fixed;inset:0;z-index:100;background:var(--lime);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:opacity .35s var(--ease-out),transform .35s var(--ease-out)}
+body.dark .splash{background:#0c0e06;color:#f4f6e8}
+.splash.gone{opacity:0;transform:scale(1.04);pointer-events:none}
+.splash-shapes{position:relative;width:150px;height:110px;margin-bottom:10px}
+.splash-shapes i{position:absolute;display:block;animation:shapeIn .6s var(--ease-out) both}
+.splash-shapes .s1{width:110px;height:55px;background:#141712;border-radius:110px 110px 0 0;left:20px;top:0;--rot:24deg}
+.splash-shapes .s2{width:96px;height:48px;background:var(--cream);border-radius:0 0 96px 96px;left:27px;top:52px;--rot:24deg;animation-delay:.09s}
+@keyframes shapeIn{from{opacity:0;transform:translateY(16px) rotate(0deg) scale(.9)}to{opacity:1;transform:translateY(0) rotate(var(--rot)) scale(1)}}
+.splash-ar{font-family:var(--font-ar);font-size:40px;font-weight:700;line-height:1.5;margin:0;animation:fadeUp .45s var(--ease-out) .05s both}
+.splash-title{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:0;animation:fadeUp .45s var(--ease-out) .12s both}
+.splash-sub{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.65;margin:4px 0 0;animation:fadeUp .45s var(--ease-out) .19s both}
+/* Stagger kartu home saat pertama masuk (kelas .intro di body, dilepas JS) */
+body.intro .home-hero{animation:riseIn .5s var(--ease-out) both}
+body.intro .streak-card{animation:riseIn .5s var(--ease-out) .07s both}
+body.intro .section-title,body.intro .menu-grid,body.intro #home-screen>.card{animation:riseIn .5s var(--ease-out) .14s both}
+body.intro .menu-card{animation:riseIn .45s var(--ease-out) both}
+body.intro .menu-card:nth-child(1){animation-delay:.16s}
+body.intro .menu-card:nth-child(2){animation-delay:.22s}
+body.intro .menu-card:nth-child(3){animation-delay:.28s}
+body.intro .menu-card:nth-child(4){animation-delay:.34s}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+/* Kepala layar amalan + angka counter */
+.wirid-head{animation:riseIn .4s var(--ease-out) both}
+@keyframes numTick{0%{transform:translateY(6px) scale(.94);opacity:.4}100%{transform:none;opacity:1}}
+.counter-num.tick{animation:numTick .18s var(--ease-out)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.splash{display:none}}

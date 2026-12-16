@@ -100,10 +100,19 @@ function renderHome() {
 }
 
 /* ---------- Navigasi ---------- */
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function show(id) {
   document.body.classList.remove('focus');
-  document.querySelectorAll('.screen').forEach(e => e.classList.toggle('screen--active', e.id === id));
+  const dir = id === 'home-screen' ? 'enter-back' : 'enter-forward';
+  document.querySelectorAll('.screen').forEach(e => {
+    e.classList.remove('enter-forward', 'enter-back');
+    e.classList.toggle('screen--active', e.id === id);
+    if (e.id === id && !reducedMotion()) { void e.offsetWidth; e.classList.add(dir); }
+  });
   const rotib = id === 'rotib';
+  const vc = $('#viewer-container');
+  vc.classList.remove('enter-forward');
+  if (rotib && !reducedMotion()) { vc.hidden = false; void vc.offsetWidth; vc.classList.add('enter-forward'); }
   $('#viewer-container').hidden = !rotib;
   $('#bottom-bar').hidden = !rotib;
   $('#rotib-done').hidden = !rotib;
@@ -199,6 +208,8 @@ function openWirid(key) {
       document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c.dataset.card === String(i)));
       if (counts[i] < targets[i]) { counts[i]++; addTap(); }
       render();
+      const num = btn.querySelector('.counter-num');
+      num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick');
       const r = btn.getBoundingClientRect(), rip = document.createElement('span');
       rip.className = 'ripple';
       const d = Math.max(r.width, r.height);
@@ -326,3 +337,11 @@ $('#import-file').addEventListener('change', async e => {
 applySettings();
 renderReminders();
 renderHome();
+/* Splash intro singkat, lalu stagger kartu home; hormati reduced-motion */
+(function intro() {
+  const splash = $('#splash');
+  if (!splash) { document.body.classList.remove('intro'); return; }
+  if (reducedMotion()) { splash.remove(); document.body.classList.remove('intro'); return; }
+  setTimeout(() => splash.classList.add('gone'), 950);
+  setTimeout(() => { splash.remove(); document.body.classList.remove('intro'); }, 1400);
+})();
