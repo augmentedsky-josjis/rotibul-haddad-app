@@ -46,3 +46,7 @@ Proyek Capacitor siap-build yang sudah menanamkan file asli Anda di `www/assets/
 - Pengingat per amalan bisa berupa notifikasi atau alarm (berbunyi sampai dimatikan, maks. 3 menit).
 - Getar lewat plugin native; ekspor data tersimpan ke folder Download.
 - Kunci tanda tangan tetap di `signing/`: update bisa menimpa tanpa uninstall. **Repo harus Private** dan folder `signing/` jangan dibagikan atau dihapus.
+
+## Fitur v1.6.0
+- Rotibul Haddad tampil per bacaan (37 kartu, 23 dengan counter). PDF asli tetap bisa dibuka lewat tombol "Kitab PDF".
+- Mode Fokus punya tombol Sebelum/Lanjut.

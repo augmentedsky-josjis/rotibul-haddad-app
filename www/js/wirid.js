@@ -1,5 +1,6 @@
 'use strict';
 const AMALAN = {
+  rotib: { title: 'Rotibul Haddad', note: "Dibaca ba'da Maghrib", items: ROTIB_ITEMS },
   fatih: { title: 'Sholawat Fatih', note: 'Dibaca 111x sehari', items: [
     { text: 'اَللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ، الْخَاتِمِ لِمَا سَبَقَ، نَاصِرِ الْحَقِّ بِالْحَقِّ، الْهَادِي إِلَى صِرَاطٍ مُسْتَقِيمٍ، صَلَّى اللهُ عَلَى آلِهِ وَأَصْحَابِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيمِ', count: 111 } ] },
   doa: { title: 'Doa Dipermudah Urusan', note: 'Dibaca 3x setelah sholat fardhu', items: [
@@ -121,9 +122,11 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
-  b.dataset.open === 'rotib' ? show('rotib') : openWirid(b.dataset.open);
+  openWirid(b.dataset.open);
 }));
 $('#btn-home').addEventListener('click', () => show('home-screen'));
+// PDF asli tetap bisa dibuka sebagai rujukan
+const openPdf = () => { show('rotib'); window.dispatchEvent(new Event('resize')); };
 const back = document.createElement('button');
 back.className = 'btn-back btn-back--float'; back.textContent = '‹ Menu Amalan';
 back.addEventListener('click', () => show('home-screen'));
@@ -183,11 +186,11 @@ async function buzz(pattern) {
       return true;
     }
     return !!navigator.vibrate?.(pattern);
-  } catch (_) { try { return !!navigator.vibrate?.(pattern); } catch { return false; } }
+  } catch (_) { return false; }
 }
 function feedback(done) {
   const st = loadSettings();
-  if (st.vibrate) buzz(done ? [90, 70, 90, 70, 220] : [50]);
+  if (st.vibrate) buzz(done ? [90, 70, 90, 70, 220] : [35]);
   if (st.sound) done ? doneSound() : tapSound();
 }
 
@@ -206,13 +209,15 @@ function openWirid(key) {
        <button class="btn" id="btn-focus" type="button">Mode Fokus</button>
        <button class="btn light focus-exit" id="btn-focus-exit" type="button">Keluar Fokus</button>
        <button class="btn ghost" id="btn-mark" type="button">✓ Tandai Selesai</button>
+       ${key === 'rotib' ? '<button class="btn ghost" id="btn-pdf" type="button">Kitab PDF</button>' : ''}
      </div></div>` +
     (a.intro ? `<article class="wirid-card tawassul"><h3>${a.intro.label}</h3><p class="arabic arabic-text" lang="ar" dir="rtl">${a.intro.text}</p><p class="hint">${a.intro.hint}</p></article>` : '') +
     a.items.map((it, i) => `
-    <article class="wirid-card" data-card="${i}" style="animation-delay:${i * 70}ms">
+    <article class="wirid-card${key === 'rotib' ? ' compact' : ''}" data-card="${i}" style="animation-delay:${Math.min(i, 5) * 70}ms">
       ${it.label ? `<h3>${it.label}</h3>` : ''}
       <p class="${it.latin ? 'latin-text' : 'arabic arabic-text'}" ${it.latin ? '' : 'lang="ar" dir="rtl"'}>${it.text}</p>
       ${it.hint ? `<p class="hint">${it.hint}</p>` : ''}
+      ${key === 'rotib' && it.count === 1 ? '' : `
       <div class="target-row"><span>Target hari ini</span><span class="sp"></span>
         <span class="stepper"><button type="button" data-tdec="${i}" aria-label="Kurangi target">−</button><b data-tval="${i}">${targets[i]}x</b><button type="button" data-tinc="${i}" aria-label="Tambah target">+</button></span>
       </div>
@@ -223,10 +228,11 @@ function openWirid(key) {
           <span class="counter-label">ketuk · target ${targets[i]}</span>
         </button>
         <button class="counter-btn" data-reset="${i}" type="button">↺ Ulang</button>
-      </div>
+      </div>`}
     </article>`).join('');
   const counts = a.items.map(() => 0);
-  const checkAllDone = () => { if (counts.every((n, i) => n >= targets[i])) markDone(key); };
+  const counted = [...document.querySelectorAll('[data-count]')].map(b => +b.dataset.count);
+  const checkAllDone = () => { if (counted.every(i => counts[i] >= targets[i])) markDone(key); };
   document.querySelectorAll('[data-count]').forEach(btn => {
     const i = +btn.dataset.count, ring = btn.querySelector('.ring-fg'), CIRC = 2 * Math.PI * 78;
     ring.style.strokeDasharray = CIRC; ring.style.strokeDashoffset = CIRC;
@@ -251,7 +257,15 @@ function openWirid(key) {
       rip.style.left = (e.clientX - r.left) + 'px'; rip.style.top = (e.clientY - r.top) + 'px';
       btn.appendChild(rip); setTimeout(() => rip.remove(), 600);
       btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-      if (reached) { feedback(true); checkAllDone(); FX.celebrate(btn); }
+      if (reached) {
+        feedback(true); checkAllDone(); FX.celebrate(btn);
+        const card = btn.closest('.wirid-card'), after = card.nextElementSibling;
+        if (key === 'rotib' && after?.dataset.card) setTimeout(() => {
+          if (!card.isConnected || !btn.offsetParent) return;
+          if (document.body.classList.contains('focus')) focusStep(1);
+          else after.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 900);
+      }
       else { feedback(false); FX.tap(btn); }
     });
     btn.closest('.wirid-card').querySelector('[data-reset]').addEventListener('click', () => { counts[i] = 0; render(); });
@@ -264,11 +278,30 @@ function openWirid(key) {
   };
   document.querySelectorAll('[data-tinc]').forEach(b => b.addEventListener('click', () => bumpTarget(+b.dataset.tinc, 1)));
   document.querySelectorAll('[data-tdec]').forEach(b => b.addEventListener('click', () => bumpTarget(+b.dataset.tdec, -1)));
-  $('#btn-focus').addEventListener('click', () => {
-    document.body.classList.add('focus');
-    const first = document.querySelector('.wirid-card[data-card]');
-    document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c === first));
+  $('#btn-pdf')?.addEventListener('click', openPdf);
+  const nav = document.createElement('div');
+  nav.className = 'focus-nav';
+  nav.innerHTML = '<button type="button" class="btn light">‹ Sebelum</button><span></span><button type="button" class="btn light">Lanjut ›</button>';
+  $('#wirid-content').appendChild(nav);
+  const cards = [...document.querySelectorAll('.wirid-card[data-card]')];
+  nav.hidden = cards.length < 2;
+  const focusOn = i => {
+    document.querySelectorAll('.wirid-card').forEach(c => c.classList.toggle('focus-active', c === cards[i]));
+    nav.querySelector('span').textContent = (i + 1) + ' / ' + cards.length;
     window.scrollTo(0, 0);
+  };
+  function focusStep(d) {
+    const i = cards.findIndex(c => c.classList.contains('focus-active'));
+    focusOn(Math.max(0, Math.min(cards.length - 1, i + d)));
+  }
+  const [prev, next] = nav.querySelectorAll('button');
+  prev.addEventListener('click', () => focusStep(-1));
+  next.addEventListener('click', () => focusStep(1));
+  $('#btn-focus').addEventListener('click', () => {
+    // mulai dari bacaan pertama yang sedang tampak
+    const i = Math.max(0, cards.findIndex(c => c.getBoundingClientRect().bottom > 160));
+    document.body.classList.add('focus');
+    focusOn(i);
   });
   $('#btn-focus-exit').addEventListener('click', () => document.body.classList.remove('focus'));
   $('#btn-mark').addEventListener('click', () => { markDone(key); feedback(true); $('#btn-mark').textContent = '✓ Selesai hari ini'; });
@@ -371,10 +404,8 @@ $('#btn-test-sound').addEventListener('click', async () => {
     ? 'Bunyi tes dimainkan. Jika senyap, naikkan volume MEDIA.'
     : 'Audio belum bisa dijalankan. Ketuk sekali lagi.';
 });
-$('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.target.checked });
-  $('#feedback-status').textContent = 'Getar counter ' + (e.target.checked ? 'AKTIF' : 'NONAKTIF') + '.'; if (e.target.checked) buzz([50]); });
-$('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked });
-  $('#feedback-status').textContent = 'Suara counter ' + (e.target.checked ? 'AKTIF' : 'NONAKTIF') + '.'; if (e.target.checked) tapSound(); });
+$('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.target.checked }); feedback(false); });
+$('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked }); feedback(false); });
 $('#opt-dark').addEventListener('change', e => patchSettings({ dark: e.target.checked }));
 $('#theme-btn').addEventListener('click', () => patchSettings({ dark: !loadSettings().dark }));
 $('#opt-arabic').addEventListener('input', e => patchSettings({ arabicSize: +e.target.value }));
