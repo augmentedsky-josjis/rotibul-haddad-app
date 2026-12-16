@@ -32,13 +32,13 @@ const loadJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 function loadSettings() {
-  return Object.assign({ vibrate: true, sound: true, alarm: true, dark: false, arabicSize: 30 }, loadJSON(SKEY, {}));
+  return Object.assign({ vibrate: true, sound: true, dark: false, arabicSize: 30 }, loadJSON(SKEY, {}));
 }
 function applySettings() {
   const st = loadSettings();
   document.body.classList.toggle('dark', !!st.dark);
   document.documentElement.style.setProperty('--arabic-size', st.arabicSize + 'px');
-  $('#opt-vibrate').checked = !!st.vibrate; $('#opt-sound').checked = !!st.sound; $('#opt-alarm').checked = st.alarm !== false;
+  $('#opt-vibrate').checked = st.vibrate; $('#opt-sound').checked = st.sound;
   $('#opt-dark').checked = !!st.dark; $('#opt-arabic').value = st.arabicSize;
   $('#arabic-size-val').textContent = st.arabicSize;
 }
@@ -172,8 +172,9 @@ const doneSound = () => play([[880, .25, 0, .3], [1174.66, .3, .13, .3], [1567.9
 
 // Durasi eksplisit (ms): lebih terasa daripada impact LIGHT
 async function buzz(pattern) {
-  const hp = window.Capacitor?.Plugins?.Haptics;
+  const native = window.Capacitor?.Plugins?.WiridNative, hp = window.Capacitor?.Plugins?.Haptics;
   try {
+    if (native) { await native.vibrate({ pattern }); return true; }
     if (hp) {
       for (let i = 0; i < pattern.length; i += 2) {
         await hp.vibrate({ duration: pattern[i] });
@@ -291,79 +292,58 @@ function renderReminders() {
   const r = loadReminders();
   $('#reminder-card').innerHTML = Object.keys(AMALAN_META).map(k => `
     <div class="rem-row"><span class="rem-name">${AMALAN_META[k].title}</span>
-      <input type="time" data-rem-time="${k}" value="${r[k].time}" aria-label="Jam pengingat ${AMALAN_META[k].title}">
       <label class="switch"><input type="checkbox" data-rem-on="${k}" ${r[k].enabled ? 'checked' : ''} aria-label="Aktifkan pengingat ${AMALAN_META[k].title}"><span></span></label>
+      <input type="time" data-rem-time="${k}" value="${r[k].time}" aria-label="Jam pengingat ${AMALAN_META[k].title}">
+      <select data-rem-mode="${k}" aria-label="Jenis pengingat ${AMALAN_META[k].title}">
+        <option value="notif">Notifikasi</option><option value="alarm" ${r[k].alarm ? 'selected' : ''}>Alarm</option>
+      </select>
     </div>`).join('') +
-    `<div class="btn-row"><button class="btn" id="reminder-save" type="button">Simpan Pengingat</button></div>`;
-  $('#reminder-save').addEventListener('click', async () => {
-    const out = {};
-    document.querySelectorAll('[data-rem-time]').forEach(inp => {
-      const k = inp.dataset.remTime;
-      out[k] = { enabled: document.querySelector(`[data-rem-on="${k}"]`).checked, time: inp.value || AMALAN_META[k].defTime };
-    });
-    saveJSON(REMKEY, out);
-    // Jaga kunci lama tetap sinkron untuk versi lama
-    saveJSON(RKEY, { enabled: out.rotib.enabled, time: out.rotib.time });
-    await scheduleReminders();
-    $('#reminder-save').textContent = 'Tersimpan ✓';
-    setTimeout(() => { const b = $('#reminder-save'); if (b) b.textContent = 'Simpan Pengingat'; }, 1600);
+    `<div class="btn-row"><button class="btn" id="btn-test-alarm" type="button">Tes Alarm (1 menit)</button></div>
+     <p class="sub" style="margin:10px 0 0" id="reminder-status">Perubahan tersimpan otomatis.</p>`;
+  $('#reminder-card').querySelectorAll('input,select').forEach(el => el.addEventListener('change', saveReminders));
+  $('#btn-test-alarm').addEventListener('click', async () => {
+    const native = window.Capacitor?.Plugins?.WiridNative;
+    if (!native) return remStatus('Alarm hanya tersedia di aplikasi Android.');
+    if (!await allowNotifications()) return remStatus('Izin notifikasi ditolak. Aktifkan di Pengaturan HP.');
+    try { await native.testAlarm(); remStatus('Alarm tes berbunyi 1 menit lagi. Boleh kunci layar.'); }
+    catch (e) { remStatus('Gagal: ' + e.message); }
   });
-  // Toggle/jam langsung tersimpan + terjadwal, tanpa harus menekan Simpan
-  const persist = async () => {
-    const out = {};
-    document.querySelectorAll('[data-rem-time]').forEach(inp => {
-      const k = inp.dataset.remTime;
-      out[k] = { enabled: document.querySelector(`[data-rem-on="${k}"]`).checked, time: inp.value || AMALAN_META[k].defTime };
-    });
-    saveJSON(REMKEY, out);
-    saveJSON(RKEY, { enabled: out.rotib.enabled, time: out.rotib.time });
-    await scheduleReminders();
+}
+const remStatus = text => { const p = $('#reminder-status'); if (p) p.textContent = text; };
+async function allowNotifications() {
+  const cap = window.Capacitor?.Plugins?.LocalNotifications;
+  if (cap) return (await cap.requestPermissions().catch(() => null))?.display === 'granted';
+  if ('Notification' in window) return (await Notification.requestPermission().catch(() => null)) === 'granted';
+  return false;
+}
+async function saveReminders() {
+  const out = {};
+  for (const k in AMALAN_META) out[k] = {
+    enabled: $(`[data-rem-on="${k}"]`).checked,
+    time: $(`[data-rem-time="${k}"]`).value || AMALAN_META[k].defTime,
+    alarm: $(`[data-rem-mode="${k}"]`).value === 'alarm'
   };
-  document.querySelectorAll('[data-rem-on],[data-rem-time]').forEach(el => el.addEventListener('change', persist));
+  saveJSON(REMKEY, out);
+  saveJSON(RKEY, { enabled: out.rotib.enabled, time: out.rotib.time });
+  if (Object.values(out).some(x => x.enabled) && !await allowNotifications())
+    return remStatus('Tersimpan, tetapi izin notifikasi belum diberikan sehingga tidak akan muncul.');
+  try { await scheduleReminders(); remStatus('Tersimpan.'); }
+  catch (e) { remStatus('Gagal menjadwalkan: ' + e.message); }
 }
 async function scheduleReminders() {
-  const r = loadReminders(), cap = window.Capacitor?.Plugins?.LocalNotifications;
-  const keys = Object.keys(AMALAN_META), alarm = loadSettings().alarm !== false;
-  const status = $('#reminder-status');
-  const active = keys.filter(k => r[k].enabled);
+  const r = loadReminders(), keys = Object.keys(AMALAN_META);
+  const cap = window.Capacitor?.Plugins?.LocalNotifications, native = window.Capacitor?.Plugins?.WiridNative;
+  const items = keys.filter(k => r[k].enabled).map(k => {
+    const [hour, minute] = r[k].time.split(':').map(Number);
+    return { id: keys.indexOf(k) + 1, hour, minute, alarm: !!r[k].alarm && !!native,
+      title: AMALAN_META[k].title, body: AMALAN_META[k].body };
+  });
+  if (native) await native.setAlarms({ alarms: items.filter(x => x.alarm) });
   if (cap) {
-    try {
-      const perm = await cap.requestPermissions();
-      if (perm.display !== 'granted') {
-        if (status) status.textContent = 'Izin notifikasi ditolak. Aktifkan di Pengaturan HP > Aplikasi > Wirid > Notifikasi.';
-        return;
-      }
-      // Channel alarm: kepentingan tinggi, bunyi + getar (Android 8+)
-      await cap.createChannel({ id: 'wirid-alarm', name: 'Alarm Pengingat Wirid', description: 'Pengingat amalan harian',
-        importance: 5, visibility: 1, vibration: true, sound: 'default' }).catch(() => {});
-      await cap.createChannel({ id: 'wirid-reminder', name: 'Pengingat Wirid', importance: 4, visibility: 1, vibration: true }).catch(() => {});
-      // Exact alarm (Android 12+/14): bila belum diizinkan, arahkan ke pengaturan
-      let exactNote = '';
-      if (cap.checkExactNotificationSetting) {
-        const ex = await cap.checkExactNotificationSetting().catch(() => null);
-        if (ex && ex.exact_alarm !== 'granted') exactNote = ' Alarm tepat waktu belum diizinkan: Pengaturan HP > Aplikasi > Akses khusus > Alarm & pengingat > Wirid.';
-      }
-      const ids = [];
-      keys.forEach((_, i) => { for (let j = 0; j < 3; j++) ids.push({ id: (i + 1) * 10 + j }); });
-      await cap.cancel({ notifications: ids }).catch(() => {});
-      const notifs = [];
-      active.forEach(k => {
-        const [h, m] = r[k].time.split(':').map(Number), base = (keys.indexOf(k) + 1) * 10;
-        const repeats = alarm ? [0, 1, 2] : [0]; // alarm diulang tiap 1 menit, 3x
-        repeats.forEach(j => notifs.push({ id: base + j,
-          title: (alarm ? '⏰ ' : '') + AMALAN_META[k].title, body: AMALAN_META[k].body,
-          channelId: alarm ? 'wirid-alarm' : 'wirid-reminder',
-          schedule: { on: { hour: h, minute: (m + j) % 60 }, allowWhileIdle: true } }));
-      });
-      if (notifs.length) await cap.schedule({ notifications: notifs });
-      if (status) status.textContent = (active.length
-        ? 'Pengingat aktif: ' + active.map(k => AMALAN_META[k].title + ' ' + r[k].time).join(', ') + (alarm ? ' (mode alarm)' : '') + '.'
-        : 'Semua pengingat nonaktif.') + exactNote;
-    } catch (e) {
-      if (status) status.textContent = 'Pengingat gagal dijadwalkan: ' + (e?.message || e);
-    }
-  } else if (status) {
-    status.textContent = active.length ? 'Pengingat tersimpan (jadwal notifikasi hanya jalan di aplikasi Android).' : 'Semua pengingat nonaktif.';
+    await cap.cancel({ notifications: keys.map((_, i) => ({ id: i + 1 })) }).catch(() => {});
+    const notifications = items.filter(x => !x.alarm).map(x => (
+      { id: x.id, title: x.title, body: x.body, schedule: { on: { hour: x.hour, minute: x.minute }, allowWhileIdle: true } }));
+    if (notifications.length) await cap.schedule({ notifications });
   }
 }
 setInterval(() => {  // fallback saat aplikasi terbuka (web/browser)
@@ -395,16 +375,21 @@ $('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.t
   $('#feedback-status').textContent = 'Getar counter ' + (e.target.checked ? 'AKTIF' : 'NONAKTIF') + '.'; if (e.target.checked) buzz([50]); });
 $('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked });
   $('#feedback-status').textContent = 'Suara counter ' + (e.target.checked ? 'AKTIF' : 'NONAKTIF') + '.'; if (e.target.checked) tapSound(); });
-$('#opt-alarm').addEventListener('change', async e => { patchSettings({ alarm: e.target.checked });
-  $('#feedback-status').textContent = 'Alarm pengingat ' + (e.target.checked ? 'AKTIF (bunyi+getar, 3x)' : 'NONAKTIF (pengingat biasa)') + '.';
-  await scheduleReminders(); });
 $('#opt-dark').addEventListener('change', e => patchSettings({ dark: e.target.checked }));
 $('#theme-btn').addEventListener('click', () => patchSettings({ dark: !loadSettings().dark }));
 $('#opt-arabic').addEventListener('input', e => patchSettings({ arabicSize: +e.target.value }));
 const DATA_KEYS = [SKEY, RKEY, HKEY, TKEY, REMKEY, 'ratibul_haddad_reader_state_v1'];
-$('#btn-export').addEventListener('click', () => {
+$('#btn-export').addEventListener('click', async () => {
   const data = { app: 'wirid-as-saidiyyah-2', exportedAt: new Date().toISOString(), data: {} };
   DATA_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data.data[k] = v; });
+  const native = window.Capacitor?.Plugins?.WiridNative;
+  if (native) {
+    try {
+      const r = await native.saveBackup({ name: 'wirid-backup-' + Date.now() + '.json', text: JSON.stringify(data) });
+      $('#data-status').textContent = 'Cadangan tersimpan di ' + r.location + '.';
+    } catch (e) { $('#data-status').textContent = 'Gagal menyimpan cadangan: ' + e.message; }
+    return;
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'wirid-backup-' + dayKey() + '.json'; a.click();
@@ -430,7 +415,7 @@ $('#import-file').addEventListener('change', async e => {
 applySettings();
 renderReminders();
 renderHome();
-scheduleReminders();
+scheduleReminders().catch(() => {});
 /* Splash intro singkat, lalu stagger kartu home; hormati reduced-motion */
 (function intro() {
   const splash = $('#splash');

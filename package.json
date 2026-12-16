@@ -1,11 +1,11 @@
 {
   "name": "ratibul-haddad",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Wirid-wirid As-Sa'idiyyah 2 — Rotibul Haddad dan wirid harian offline",
   "private": true,
   "scripts": {
     "copy:pdfjs": "node -e \"const fs=require('fs');fs.mkdirSync('www/lib/pdfjs',{recursive:true});fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.min.js','www/lib/pdfjs/pdf.min.js');fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.js','www/lib/pdfjs/pdf.worker.min.js');console.log('PDF.js berhasil disalin ke www/lib/pdfjs/');\"",
-    "apply:overrides": "node -e \"const fs=require('fs');if(fs.existsSync('android/app/src/main')){fs.copyFileSync('android-overrides/app/src/main/AndroidManifest.xml','android/app/src/main/AndroidManifest.xml');fs.mkdirSync('android/app/src/main/res/values',{recursive:true});fs.copyFileSync('android-overrides/app/src/main/res/values/strings.xml','android/app/src/main/res/values/strings.xml');fs.copyFileSync('android-overrides/app/src/main/res/values/styles.xml','android/app/src/main/res/values/styles.xml');console.log('Konfigurasi Android diterapkan.');}\"",
+    "apply:overrides": "node scripts/apply-android.js",
     "prepare:android": "npm run copy:pdfjs && npx cap add android && npx capacitor-assets generate --android && npm run apply:overrides && npx cap sync android",
     "sync": "npm run copy:pdfjs && npm run apply:overrides && npx cap sync android",
     "open:android": "npx cap open android"

@@ -40,3 +40,9 @@ Proyek Capacitor siap-build yang sudah menanamkan file asli Anda di `www/assets/
 - Perbaikan font: CSP kini mengizinkan font tertanam (sebelumnya diblokir sehingga memakai font HP).
 - Perbaikan suara: audio dipulihkan setelah aplikasi ditinggal; volume ketukan dinaikkan.
 - Perbaikan getar: durasi eksplisit; suara/getar "selesai" tidak terulang setelah target tercapai.
+
+## Fitur v1.5.0
+- Toggle pengingat, suara, getar, dan mode gelap bisa diketuk.
+- Pengingat per amalan bisa berupa notifikasi atau alarm (berbunyi sampai dimatikan, maks. 3 menit).
+- Getar lewat plugin native; ekspor data tersimpan ke folder Download.
+- Kunci tanda tangan tetap di `signing/`: update bisa menimpa tanpa uninstall. **Repo harus Private** dan folder `signing/` jangan dibagikan atau dihapus.
