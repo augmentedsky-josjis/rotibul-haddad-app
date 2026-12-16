@@ -100,6 +100,11 @@
       <div class="setting-row"><label for="opt-dark">Mode gelap</label><span class="switch"><input type="checkbox" id="opt-dark"><span></span></span></div>
       <div class="setting-row"><label for="opt-arabic">Ukuran huruf Arab</label><input type="range" id="opt-arabic" min="22" max="44" step="2" value="30"><b id="arabic-size-val">30</b></div>
       <div class="btn-row">
+        <button class="btn" id="btn-test-vibrate" type="button">Tes Getar</button>
+        <button class="btn ghost" id="btn-test-sound" type="button">Tes Suara</button>
+      </div>
+      <p class="sub" style="margin:8px 0 0" id="feedback-status"></p>
+      <div class="btn-row">
         <button class="btn" id="btn-export" type="button">Ekspor Data</button>
         <button class="btn ghost" id="btn-import" type="button">Impor Data</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden>

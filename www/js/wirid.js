@@ -134,9 +134,14 @@ back.hidden = true;
 $('#rotib-done').addEventListener('click', () => { markDone('rotib'); feedback(true); });
 
 /* ---------- Efek getar & suara ---------- */
+document.addEventListener('pointerdown', () => {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}, { passive: true });
 let audioCtx = null;
 function beep(freq, dur, delay = 0, gain = 0.12) {
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
   const t = audioCtx.currentTime + delay;
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.type = 'sine'; o.frequency.value = freq;
@@ -150,7 +155,7 @@ function feedback(done) {
   if (st.vibrate) {
     const hp = window.Capacitor?.Plugins?.Haptics;
     if (hp) hp.impact({ style: done ? 'HEAVY' : 'LIGHT' }).catch(() => {});
-    else if (navigator.vibrate) navigator.vibrate(done ? [70, 40, 70, 40, 120] : 18);
+    else if (navigator.vibrate) navigator.vibrate(done ? [70, 40, 70, 40, 120] : 25);
   }
   if (st.sound) {
     if (done) { beep(880, .18); beep(1174.66, .22, .12); beep(1567.98, .35, .24); }
@@ -303,6 +308,17 @@ setInterval(() => {  // fallback saat aplikasi terbuka (web/browser)
 }, 20000);
 
 /* ---------- Pengaturan + ekspor/impor ---------- */
+$('#btn-test-vibrate').addEventListener('click', () => {
+  const hp = window.Capacitor?.Plugins?.Haptics;
+  const st = $('#feedback-status');
+  if (hp) { hp.impact({ style: 'HEAVY' }).then(()=>st.textContent='Getar: plugin Haptics jalan.').catch(e=>st.textContent='Getar error: '+e); }
+  else if (navigator.vibrate) { const ok=navigator.vibrate([80,50,80]); st.textContent='Getar: navigator.vibrate '+(ok?'diterima':'ditolak')+'.'; }
+  else st.textContent='Getar: tidak didukung perangkat ini.';
+});
+$('#btn-test-sound').addEventListener('click', () => {
+  beep(880,.25,0,0.15); beep(1174.66,.3,.15,0.15);
+  $('#feedback-status').textContent='Suara: bunyi tes dimainkan'+(audioCtx?' ('+audioCtx.state+')':'')+'.';
+});
 $('#opt-vibrate').addEventListener('change', e => { patchSettings({ vibrate: e.target.checked }); feedback(false); });
 $('#opt-sound').addEventListener('change', e => { patchSettings({ sound: e.target.checked }); feedback(false); });
 $('#opt-dark').addEventListener('change', e => patchSettings({ dark: e.target.checked }));
