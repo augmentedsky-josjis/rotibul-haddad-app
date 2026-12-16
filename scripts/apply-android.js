@@ -12,9 +12,13 @@ if (fs.existsSync('android/app/src/main')) {
   if (fs.existsSync(b64)) {
     fs.writeFileSync('android/app/src/main/res/raw/wirid_alarm.mp3',
       Buffer.from(fs.readFileSync(b64, 'utf8'), 'base64'));
-    fs.rmSync(b64);
     console.log('Suara alarm wirid_alarm.mp3 ditulis ke res/raw.');
   }
+  // File .b64 apa pun tidak boleh tertinggal di res/raw (aapt menolaknya)
+  const rawDir = 'android/app/src/main/res/raw';
+  if (fs.existsSync(rawDir))
+    for (const f of fs.readdirSync(rawDir))
+      if (f.endsWith('.b64')) fs.rmSync(rawDir + '/' + f);
   const version = require('../package.json').version;
   const code = Math.floor(Date.now() / 60000);
   let pw = process.env.ANDROID_KEYSTORE_PASSWORD || '';
